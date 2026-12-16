@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Practice')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar('practice')}"></header>
+
+<main class="wrap page">
+    <h1 class="page-title">Practice</h1>
+    <p class="muted">Pick a level, a topic, or both. Every question runs on real data.</p>
+
+    <!-- Level filter -->
+    <div class="filter-row" aria-label="Filter by level">
+        <span class="filter-label">Level</span>
+        <a class="chip" th:classappend="${selectedLevel == null} ? 'active'"
+           th:href="@{/practice(topic=${selectedTopic})}">All</a>
+        <a th:each="lvl : ${levels}" class="chip"
+           th:classappend="${selectedLevel == lvl} ? 'active'"
+           th:href="@{/practice(level=${lvl.param}, topic=${selectedTopic})}">
+            <span th:text="${lvl.label}">Easy</span>
+            <span class="chip-count" th:text="${levelCounts[lvl]}">3</span>
+        </a>
+    </div>
+
+    <!-- Topic filter -->
+    <div class="filter-row" aria-label="Filter by topic">
+        <span class="filter-label">Topic</span>
+        <a class="chip" th:classappend="${selectedTopic == null} ? 'active'"
+           th:href="@{/practice(level=${selectedLevel?.param})}">All</a>
+        <a th:each="t : ${topics}" class="chip"
+           th:classappend="${selectedTopic == t.slug} ? 'active'"
+           th:href="@{/practice(level=${selectedLevel?.param}, topic=${t.slug})}"
+           th:text="${t.name}">JOIN</a>
+    </div>
+
+    <table class="qtable" th:if="${!questions.isEmpty()}">
+        <thead>
+        <tr><th>Question</th><th>Topics</th><th>Level</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="q : ${questions}">
+            <td>
+                <a class="qlink" th:href="@{/practice/{slug}(slug=${q.slug})}" th:text="${q.title}">Title</a>
+                <span class="track" th:if="${q.track != null}" th:text="${q.track.label}">Track</span>
+            </td>
+            <td class="muted">
+                <span th:each="t, it : ${q.sortedTopics}"
+                      th:text="${t.name} + (${it.last} ? '' : ', ')">WHERE</span>
+            </td>
+            <td><span class="pill" th:classappend="${q.level.cssClass}" th:text="${q.level.label}">Easy</span></td>
+        </tr>
+        </tbody>
+    </table>
+
+    <div class="panel empty" th:if="${questions.isEmpty()}">
+        <p>No questions match these filters yet.</p>
+        <a class="btn btn-ghost" th:href="@{/practice}">Show all questions</a>
+    </div>
+</main>
+</body>
+</html>

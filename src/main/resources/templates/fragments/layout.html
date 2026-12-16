@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<!-- Shared pieces used by every page via th:replace -->
+
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title} + ' · QueryQuest'">QueryQuest</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=IBM+Plex+Sans:wght@400;600&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+
+<body>
+<header th:fragment="navbar(active)" class="topbar">
+    <div class="wrap">
+        <a class="logo" th:href="@{/practice}">Query<span>Quest</span></a>
+        <nav class="nav" aria-label="Main">
+            <a th:href="@{/practice}" th:classappend="${active == 'practice'} ? 'active'">Practice</a>
+            <!-- Revision, Interview mode and Progress arrive in later modules -->
+        </nav>
+    </div>
+</header>
+</body>
+</html>

@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${question.title})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: navbar('practice')}"></header>
+
+<main class="wrap page" id="solve-page"
+      th:attr="data-slug=${question.slug},data-hint-count=${hintCount}">
+    <a class="back" th:href="@{/practice(level=${question.level.param})}">← Back to questions</a>
+
+    <div class="solve-head">
+        <span class="pill" th:classappend="${question.level.cssClass}" th:text="${question.level.label}">Easy</span>
+        <span class="muted small">
+            <span th:each="t, it : ${question.sortedTopics}" th:text="${t.name} + (${it.last} ? '' : ', ')">WHERE</span>
+            <span th:if="${question.track != null}" th:text="' · ' + ${question.track.label}"></span>
+        </span>
+        <h1 th:text="${question.title}">Question title</h1>
+    </div>
+
+    <div class="solve">
+        <!-- LEFT: the story, the tables and the hints -->
+        <section>
+            <div class="panel">
+                <div class="story">
+                    <div class="from" th:text="'From: ' + ${question.requester}">From</div>
+                    <p th:text="${question.story}">Story</p>
+                    <p class="order-note" th:if="${question.orderedResult}">The order of rows is checked for this question.</p>
+                </div>
+
+                <div class="tabs" role="tablist">
+                    <button th:each="tbl, it : ${tables}" type="button" class="tab" role="tab"
+                            th:classappend="${it.first} ? 'active'"
+                            th:attr="data-tab=${tbl.name()},aria-selected=${it.first}"
+                            th:text="${tbl.name()}">table</button>
+                </div>
+
+                <div th:each="tbl, it : ${tables}" class="table-preview"
+                     th:attr="data-table=${tbl.name()}" th:hidden="${!it.first}">
+                    <div class="schema">
+                        <span th:text="${tbl.name()}">table</span> (
+                        <span th:each="col, c : ${tbl.columns()}"
+                              th:text="${col.name()} + ' ' + ${col.type()} + (${c.last} ? '' : ', ')">col</span> )
+                    </div>
+                    <div class="scroll">
+                        <table class="data">
+                            <thead><tr><th th:each="col : ${tbl.sample().columns()}" th:text="${col}">col</th></tr></thead>
+                            <tbody>
+                            <tr th:each="row : ${tbl.sample().rows()}">
+                                <td th:each="v : ${row}" th:text="${v == null} ? 'NULL' : ${v}"
+                                    th:classappend="${v == null} ? 'null'">v</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="hints" id="hints" aria-live="polite"></div>
+        </section>
+
+        <!-- RIGHT: editor, buttons, output, result -->
+        <section>
+            <div class="editor-wrap">
+                <div class="editor-bar"><span>query.sql</span><span>Ctrl + Enter to run</span></div>
+                <textarea id="editor" spellcheck="false" aria-label="SQL editor">-- Write your query here
+</textarea>
+            </div>
+
+            <div class="actions">
+                <button type="button" class="btn btn-ghost" id="run-btn">Run</button>
+                <button type="button" class="btn btn-primary" id="submit-btn">Submit</button>
+                <span class="spacer"></span>
+                <button type="button" class="btn btn-hint" id="hint-btn" th:if="${hintCount > 0}">💡 Show a hint</button>
+            </div>
+
+            <div id="output" class="output" aria-live="polite">
+                <p class="muted small">Run your query to see its output. Running is free; only Submit is checked.</p>
+            </div>
+            <div id="result" aria-live="polite"></div>
+        </section>
+    </div>
+</main>
+
+<!-- CodeMirror 5 for the SQL editor (syntax highlighting). Swap for CodeMirror 6 later if you add a JS build. -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/mode/sql/sql.min.js"></script>
+<script th:src="@{/js/solve.js}"></script>
+</body>
+</html>

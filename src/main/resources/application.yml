@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: queryquest
+
+  # App database: users, questions, progress. Used by JPA and Flyway.
+  datasource:
+    url: jdbc:postgresql://localhost:5433/queryquest_app
+    username: queryquest_app
+
+  jpa:
+    # Flyway owns the schema; Hibernate must never change tables itself.
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+
+  flyway:
+    locations: classpath:db/migration
+
+  thymeleaf:
+    cache: false   # see template changes without restarting (turn on in production)
+
+# Sandbox database: practice datasets. User queries run here, and ONLY here.
+queryquest:
+  sandbox:
+    url: jdbc:postgresql://localhost:5433/queryquest_sandbox
+    username: queryquest_runner
+    timeout-seconds: 3
+    max-rows: 500
+    max-query-length: 5000
+    pool-size: 10
+
+server:
+  port: 8080
