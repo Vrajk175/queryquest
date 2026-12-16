@@ -17,7 +17,7 @@
            th:classappend="${selectedLevel == lvl} ? 'active'"
            th:href="@{/practice(level=${lvl.param}, topic=${selectedTopic})}">
             <span th:text="${lvl.label}">Easy</span>
-            <span class="chip-count" th:text="${levelCounts[lvl]}">3</span>
+            <span class="chip-count" th:text="${levelCounts.get(lvl)}">3</span>
         </a>
     </div>
 

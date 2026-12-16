@@ -74,9 +74,11 @@ public class Question {
             inverseJoinColumns = @JoinColumn(name = "topic_id"))
     private Set<Topic> topics = new LinkedHashSet<>();
 
+    // A Set, not a List: topics and hints are loaded in one query, and a List would
+    // keep one copy of each hint per topic (2 topics x 3 hints = 6 "hints").
     @OneToMany(mappedBy = "question")
     @OrderBy("layer ASC")
-    private List<Hint> hints = new ArrayList<>();
+    private Set<Hint> hints = new LinkedHashSet<>();
 
     protected Question() {
         // for JPA
@@ -104,5 +106,10 @@ public class Question {
     public String getExplanation() { return explanation; }
     public int getSortOrder() { return sortOrder; }
     public Set<Topic> getTopics() { return topics; }
-    public List<Hint> getHints() { return hints; }
+    /** Hints sorted by layer (1 = nudge, 2 = concept, 3 = query skeleton). */
+    public List<Hint> getHints() {
+        List<Hint> list = new ArrayList<>(hints);
+        list.sort(Comparator.comparingInt(Hint::getLayer));
+        return list;
+    }
 }
