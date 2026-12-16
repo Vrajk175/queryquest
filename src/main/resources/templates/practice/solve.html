@@ -5,8 +5,8 @@
 <header th:replace="~{fragments/layout :: navbar('practice')}"></header>
 
 <main class="wrap page" id="solve-page"
-      th:attr="data-slug=${question.slug},data-hint-count=${hintCount}">
-    <a class="back" th:href="@{/practice(level=${question.level.param})}">← Back to questions</a>
+      th:attr="data-slug=${question.slug},data-hint-count=${hintCount},data-hints-opened=${openedHints.size()},data-filter-level=${filterLevel},data-filter-topic=${filterTopic}">
+    <a class="back" th:href="@{/practice(level=${filterLevel}, topic=${filterTopic})}">← Back to questions</a>
 
     <div class="solve-head">
         <span class="pill" th:classappend="${question.level.cssClass}" th:text="${question.level.label}">Easy</span>
@@ -55,7 +55,14 @@
                 </div>
             </div>
 
-            <div class="hints" id="hints" aria-live="polite"></div>
+            <!-- Hint steps already opened (paid for) are shown again for free -->
+            <div class="hints" id="hints" aria-live="polite">
+                <div class="hint" th:each="h : ${openedHints}">
+                    <b th:text="'Hint ' + ${h.layer} + '.'">Hint 1.</b>
+                    <pre th:if="${h.layer == 3}" th:text="${h.body}">skeleton</pre>
+                    <span th:if="${h.layer != 3}" th:text="${h.body}">nudge</span>
+                </div>
+            </div>
         </section>
 
         <!-- RIGHT: editor, buttons, output, result -->
@@ -70,7 +77,9 @@
                 <button type="button" class="btn btn-ghost" id="run-btn">Run</button>
                 <button type="button" class="btn btn-primary" id="submit-btn">Submit</button>
                 <span class="spacer"></span>
-                <button type="button" class="btn btn-hint" id="hint-btn" th:if="${hintCount > 0}">💡 Show a hint</button>
+                <!-- Label and state are set by solve.js from the wallet (spec 5.6 "Hint button states") -->
+                <button type="button" class="btn btn-hint" id="hint-btn" th:if="${hintCount > 0}"
+                        th:attr="data-left=${wallet.hintsLeft()},data-level-label=${wallet.levelLabel()},data-max=${wallet.max()},data-streak-target=${wallet.streakTarget()}">💡 Use a hint</button>
             </div>
 
             <div id="output" class="output" aria-live="polite">
@@ -80,6 +89,7 @@
         </section>
     </div>
 </main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!-- CodeMirror 5 for the SQL editor (syntax highlighting). Swap for CodeMirror 6 later if you add a JS build. -->
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.css">

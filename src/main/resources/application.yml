@@ -29,5 +29,27 @@ queryquest:
     max-query-length: 5000
     pool-size: 10
 
+  # Game numbers from the spec (sections 6.1 and 6.2). Tunable: change them here, not in the code.
+  game:
+    hint-wallet-max: 3        # hints per level: start value and maximum
+    hint-regain-streak: 3     # first-time solves in a row without hints that earn 1 hint back
+    xp-first-solve:
+      beginner: 5
+      easy: 10
+      medium: 20
+      hard: 30
+      interview: 40
+    xp-no-hint-bonus: 5
+    xp-first-try-bonus: 5
+
 server:
   port: 8080
+  servlet:
+    session:
+      # The hint wallet lives in the session (Module 1b). Cookie only: never put the session id in URLs
+      # (";jsessionid=..." links leak the session when a URL is shared or logged).
+      tracking-modes: cookie
+      timeout: 30m
+      cookie:
+        http-only: true
+        same-site: lax

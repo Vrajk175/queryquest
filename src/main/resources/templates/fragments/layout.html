@@ -13,13 +13,33 @@
 </head>
 
 <body>
+<!--
+  Top bar (spec 5.1). Needs the model attribute "topbar" (a TopBar record).
+  The bulbs show the hint wallet of the current level context; solve.js updates them live.
+  The day streak and profile menu arrive with accounts (Modules 2 and 3).
+-->
 <header th:fragment="navbar(active)" class="topbar">
     <div class="wrap">
         <a class="logo" th:href="@{/practice}">Query<span>Quest</span></a>
         <nav class="nav" aria-label="Main">
-            <a th:href="@{/practice}" th:classappend="${active == 'practice'} ? 'active'">Practice</a>
-            <!-- Revision, Interview mode and Progress arrive in later modules -->
+            <a th:href="@{/practice}" th:classappend="${active == 'practice'} ? 'active'"
+               th:attr="aria-current=${active == 'practice'} ? 'page'">Practice</a>
+            <!-- Home, Revision, Interview mode and Progress arrive in later modules -->
         </nav>
+        <div class="stats">
+            <div class="stat" id="top-hints" th:if="${topbar != null and topbar.wallet() != null}"
+                 th:title="${topbar.wallet().tooltip()}"
+                 th:attr="aria-label=${topbar.wallet().tooltip()},data-level=${topbar.wallet().level()}">
+                <span class="stat-level" th:text="${topbar.wallet().levelLabel()}">Easy</span>
+                <span class="bulbs" aria-hidden="true">
+                    <span th:each="i : ${#numbers.sequence(1, topbar.wallet().max())}" class="bulb"
+                          th:classappend="${i > topbar.wallet().hintsLeft()} ? 'empty'"></span>
+                </span>
+            </div>
+            <div class="stat" title="Experience points">
+                <b id="top-xp" th:text="${topbar != null} ? ${topbar.xp()} : 0">0</b> XP
+            </div>
+        </div>
     </div>
 </header>
 </body>

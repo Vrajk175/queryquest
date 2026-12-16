@@ -1,5 +1,5 @@
 // Solve page: editor, Run, Submit, hints, table tabs.
-// Talks to SubmissionApiController (/api/questions/{slug}/...).
+// Talks to SubmissionApiController and HintApiController (/api/questions/{slug}/...).
 (function () {
   "use strict";
 
@@ -119,6 +119,10 @@
       const data = await post("/submit");
       renderOutput(data.yours);
       result.replaceChildren(data.correct ? correctPanel(data) : wrongPanel(data));
+      if (data.wallet && wallet) wallet = data.wallet;   // a clean solve may have earned a hint back
+      updateTopBar(data.wallet, data.totalXp);
+      renderHintButton();
+      if (data.hintMessage && data.hintMessage.indexOf("+1 hint") !== -1) toast("💡 +1 hint earned");
     } catch (e) {
       result.replaceChildren();
       showError(output, e.message);
@@ -129,18 +133,39 @@
 
   function correctPanel(data) {
     const box = el("div", "result ok");
-    box.appendChild(el("h2", null, "Correct"));
+    const title = el("h2", null, "Correct ");
+    // +XP pop only on the first correct solve of this question (spec 5.7)
+    if (data.xpGained > 0) title.appendChild(el("span", "xp-pop", "+" + data.xpGained + " XP"));
+    box.appendChild(title);
     box.appendChild(el("p", null, data.message));
+    if (data.hintMessage) box.appendChild(el("p", "hint-msg", data.hintMessage));
+
+    const row = el("div", "row");
+    const next = el("a", "btn btn-primary", "Next question");
+    next.href = nextUrl();
     const toggle = el("button", "btn btn-ghost", "See solution and explanation");
     toggle.type = "button";
-    toggle.style.marginTop = "12px";
+    toggle.setAttribute("aria-expanded", "false");
+    row.append(next, toggle);
+    box.appendChild(row);
+
     const solution = el("div", "solution");
     solution.hidden = true;
     solution.appendChild(el("pre", null, data.solution));
     solution.appendChild(el("p", null, data.explanation));
-    toggle.addEventListener("click", () => { solution.hidden = !solution.hidden; });
-    box.append(toggle, solution);
+    toggle.addEventListener("click", () => {
+      solution.hidden = !solution.hidden;
+      toggle.setAttribute("aria-expanded", String(!solution.hidden));
+    });
+    box.appendChild(solution);
     return box;
+  }
+
+  function nextUrl() {
+    const params = new URLSearchParams({ after: slug });
+    if (page.dataset.filterLevel) params.set("level", page.dataset.filterLevel);
+    if (page.dataset.filterTopic) params.set("topic", page.dataset.filterTopic);
+    return "/practice/next?" + params.toString();
   }
 
   function wrongPanel(data) {
@@ -155,38 +180,110 @@
       compare.appendChild(panel);
     });
     box.appendChild(compare);
+
+    const row = el("div", "row");
+    const again = el("button", "btn btn-ghost", "Try again");
+    again.type = "button";
+    again.addEventListener("click", () => (editor ? editor.focus() : textarea.focus()));
+    row.appendChild(again);
+    if (hintBtn) {
+      const hint = el("button", "btn btn-hint", "💡 Use a hint");
+      hint.type = "button";
+      hint.disabled = hintBtn.disabled;
+      hint.addEventListener("click", showHint);
+      row.appendChild(hint);
+    }
+    box.appendChild(row);
     return box;
   }
 
-  // ---------- Hints (module 1: free; the hint wallet arrives in a later module) ----------
-  let hintsShown = 0;
+  // ---------- Top bar + toast ----------
+  function toast(message) {
+    const t = document.getElementById("toast");
+    t.textContent = message;
+    t.classList.add("show");
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.classList.remove("show"), 3200);
+  }
+
+  function updateTopBar(wallet, totalXp) {
+    if (typeof totalXp === "number") document.getElementById("top-xp").textContent = totalXp;
+    const box = document.getElementById("top-hints");
+    if (!wallet || !box || box.dataset.level !== wallet.level) return;
+    const tip = wallet.levelLabel + ": " + wallet.hintsLeft + " of " + wallet.max + " hints left";
+    box.title = tip;
+    box.setAttribute("aria-label", tip);
+    box.querySelectorAll(".bulb").forEach((b, i) => b.classList.toggle("empty", i >= wallet.hintsLeft));
+  }
+
+  // ---------- Hints: one wallet per level, enforced by the server (spec 6.1) ----------
+  let hintsOpened = Number(page.dataset.hintsOpened || 0);
+  let wallet = hintBtn ? {
+    hintsLeft: Number(hintBtn.dataset.left),
+    levelLabel: hintBtn.dataset.levelLabel,
+    streakTarget: Number(hintBtn.dataset.streakTarget)
+  } : null;
+
+  function noHintsText(w) {
+    return "No hints left in " + w.levelLabel + ". Solve " + w.streakTarget +
+      " in a row without hints to earn one.";
+  }
+
+  function renderHintButton() {
+    if (!hintBtn) return;
+    if (hintsOpened >= hintCount) {
+      hintBtn.disabled = true;
+      hintBtn.textContent = "All hints shown";
+    } else if (wallet.hintsLeft <= 0) {
+      hintBtn.disabled = true;
+      hintBtn.textContent = "💡 " + noHintsText(wallet);
+    } else {
+      hintBtn.disabled = false;
+      hintBtn.textContent = "💡 Use a hint (" + wallet.hintsLeft + " left in " + wallet.levelLabel + ")";
+    }
+  }
+
+  function addHintBox(step, body) {
+    const box = el("div", "hint");
+    box.appendChild(el("b", null, "Hint " + step + ". "));
+    // Step 3 is a query skeleton: show it as code
+    box.appendChild(step === 3 ? el("pre", null, body) : el("span", null, body));
+    hintsBox.appendChild(box);
+  }
+
+  let hintBusy = false;
   async function showHint() {
-    if (hintsShown >= hintCount) return;
+    if (hintBusy || !hintBtn || hintBtn.disabled) return;
+    hintBusy = true;
+    hintBtn.disabled = true;
     try {
-      const response = await fetch(api + "/hints/" + (hintsShown + 1));
-      if (!response.ok) throw new Error();
-      const hint = await response.json();
-      hintsShown++;
-      const box = el("div", "hint");
-      box.appendChild(el("b", null, "Hint " + hint.layer + ". "));
-      // Layer 3 is a query skeleton: show it as code
-      box.appendChild(hint.layer === 3 ? el("pre", null, hint.body) : document.createTextNode(hint.body));
-      hintsBox.appendChild(box);
-      if (hintsShown >= hintCount) {
-        hintBtn.disabled = true;
-        hintBtn.textContent = "No more hints";
-      } else {
-        hintBtn.textContent = "💡 Show hint " + (hintsShown + 1) + " of " + hintCount;
+      const response = await fetch(api + "/hints/next", { method: "POST" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        // 403: wallet empty (maybe spent in another tab); the server's message says how to earn one back
+        toast(data.error || "Couldn't open the hint. Please try again.");
+        if (response.status === 403) wallet.hintsLeft = 0;
+        if (response.status === 400) hintsOpened = hintCount;
+        return;
       }
+      hintsOpened = data.step;
+      wallet = data.wallet;
+      addHintBox(data.step, data.body);
+      updateTopBar(data.wallet);
+      // The red panel has its own hint button: keep it in step with the main one
+      result.querySelectorAll(".btn-hint").forEach(b => { b.disabled = hintsOpened >= hintCount || wallet.hintsLeft <= 0; });
     } catch (e) {
-      showError(output, "Couldn't load the hint. Please try again.");
+      toast("Couldn't open the hint. Please try again.");
+    } finally {
+      hintBusy = false;
+      renderHintButton();
     }
   }
 
   runBtn.addEventListener("click", run);
   submitBtn.addEventListener("click", submit);
   if (hintBtn) {
-    hintBtn.textContent = "💡 Show hint 1 of " + hintCount;
+    renderHintButton();
     hintBtn.addEventListener("click", showHint);
   }
 })();
