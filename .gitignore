@@ -1,6 +1,38 @@
+# ---------- Build output and editors ----------
 target/
 .idea/
 *.iml
 .vscode/
 .DS_Store
 *.log
+
+# ---------- PRIVATE: project notes and docs (stay on this machine only) ----------
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+docs/
+/README.md
+
+# ---------- PRIVATE: local database setup ----------
+docker-compose.yml
+docker-compose.*.yml
+compose.yml
+compose.yaml
+Dockerfile
+database/
+
+# ---------- SECRETS: passwords, keys, tokens ----------
+local-secrets.yml
+*-secrets.yml
+!*-secrets.example.yml
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+.git-credentials
+
+# ---------- Backups ----------
+*.bundle
+*.bak

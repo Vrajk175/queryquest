@@ -1,6 +1,11 @@
 spring:
   application:
     name: queryquest
+  # Passwords are NOT in this file. They come from local-secrets.yml in the project folder
+  # (git-ignored; copy local-secrets.example.yml to start) or from environment variables
+  # SPRING_DATASOURCE_PASSWORD and QUERYQUEST_SANDBOX_PASSWORD (for a real server).
+  config:
+    import: optional:file:./local-secrets.yml
 
   # App database: users, questions, progress. Used by JPA and Flyway.
   datasource:
